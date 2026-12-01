@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Pong</title>
+<style>
+  :root { --bg: #05060f; --ink: #e8f4ff; --blue: #00e5ff; --green: #39ff14; --muted: #9fb2c8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Trebuchet MS", sans-serif;
+    line-height: 1.6; }
+  main { max-width: 680px; margin: 0 auto; padding: 56px 20px 72px; }
+  h1 { font-size: clamp(2.6rem, 9vw, 4.4rem); margin: 0 0 4px; color: var(--blue);
+    text-shadow: 0 0 22px #00e5ff88; line-height: 1.05; }
+  .by { color: var(--muted); margin: 0 0 28px; }
+  .play { display: inline-block; padding: 14px 28px; background: var(--green); color: #031003;
+    font-weight: bold; text-decoration: none; border-radius: 4px; box-shadow: 0 0 20px #39ff1466; }
+  .play:hover, .play:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  h2 { margin: 48px 0 12px; font-size: 1.4rem; }
+  ol { padding-left: 1.2em; }
+  li { margin-bottom: 12px; }
+  li b { color: var(--green); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Neon Pong</h1>
+  <p class="by">Built by Saddler Savoie with an AI assistant</p>
+  <p>A one-player Pong game against the computer. First to 10 points wins.</p>
+  <a class="play" href="game.html">Play the game</a>
+
+  <h2>The 5 modifications</h2>
+  <ol>
+    <li><b>Neon color scheme.</b> The ball glows blue and both paddles glow green on a dark background.</li>
+    <li><b>Speed-up physics.</b> The ball gets 10% faster after every paddle hit, so rallies get harder.</li>
+    <li><b>Ball trail.</b> A fading trail follows the ball so you can see its path.</li>
+    <li><b>Win condition.</b> The game stops and shows "You Win!" when a player reaches 10 points.</li>
+    <li><b>Mouse control.</b> Your paddle follows the mouse. W and S still work as a backup.</li>
+  </ol>
+</main>
+</body>
+</html>

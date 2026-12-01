@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Pong</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05060f; color: #e8f4ff;
+    font-family: "Trebuchet MS", sans-serif; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; }
+  canvas { background: #080a1c; border: 2px solid #00e5ff; border-radius: 6px;
+    box-shadow: 0 0 24px #00e5ff55; max-width: 96vw; height: auto; cursor: none; }
+  p { margin: 10px 0 0; font-size: 14px; opacity: .8; }
+</style>
+</head>
+<body>
+<canvas id="c" width="800" height="500"></canvas>
+<p>Move your mouse (or use W / S) to control the left paddle. First to 10 wins. Click or press Space to start.</p>
+<script>
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const W = cv.width, H = cv.height;
+const PW = 12, PH = 90, BALL = 9, WIN = 10;
+const BASE_SPEED = 5, SPEEDUP = 1.10;            // Mod 2: +10% per paddle hit
+
+const BLUE = "#00e5ff", GREEN = "#39ff14";       // Mod 1: neon colors
+let player, cpu, ball, trail, scoreP, scoreC, state, keys = {};
+
+function reset(dir) {
+  ball = { x: W / 2, y: H / 2, r: BALL, speed: BASE_SPEED,
+           vx: BASE_SPEED * dir, vy: (Math.random() * 2 - 1) * 3 };
+  trail = [];
+}
+function newGame() {
+  player = { x: 20, y: H / 2 - PH / 2 };
+  cpu = { x: W - 20 - PW, y: H / 2 - PH / 2 };
+  scoreP = scoreC = 0;
+  reset(Math.random() < .5 ? 1 : -1);
+}
+newGame();
+state = "ready";                                  // ready | playing | over
+
+// Mod 5: mouse control (W / S keys also work)
+cv.addEventListener("mousemove", e => {
+  const r = cv.getBoundingClientRect();
+  const y = (e.clientY - r.top) * (H / r.height);
+  player.y = Math.max(0, Math.min(H - PH, y - PH / 2));
+});
+addEventListener("keydown", e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.key === " ") start();
+});
+addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+cv.addEventListener("click", start);
+function start() {
+  if (state === "ready") state = "playing";
+  else if (state === "over") { newGame(); state = "playing"; }
+}
+
+function bounce(p) {
+  const hit = (ball.y - (p.y + PH / 2)) / (PH / 2);   // -1 .. 1
+  ball.speed *= SPEEDUP;
+  const dir = p === player ? 1 : -1;
+  ball.vx = dir * ball.speed * Math.cos(hit * 0.9);
+  ball.vy = ball.speed * Math.sin(hit * 0.9);
+}
+
+function update() {
+  if (state !== "playing") return;
+  if (keys["w"]) player.y -= 7;
+  if (keys["s"]) player.y += 7;
+  player.y = Math.max(0, Math.min(H - PH, player.y));
+
+  // computer opponent
+  const target = ball.y - PH / 2;
+  cpu.y += Math.max(-4.2, Math.min(4.2, target - cpu.y));
+  cpu.y = Math.max(0, Math.min(H - PH, cpu.y));
+
+  ball.x += ball.vx; ball.y += ball.vy;
+  trail.push({ x: ball.x, y: ball.y });             // Mod 3: trail
+  if (trail.length > 14) trail.shift();
+
+  if (ball.y < ball.r || ball.y > H - ball.r) {
+    ball.vy *= -1; ball.y = Math.max(ball.r, Math.min(H - ball.r, ball.y));
+  }
+  if (ball.vx < 0 && ball.x - ball.r < player.x + PW && ball.x > player.x &&
+      ball.y > player.y && ball.y < player.y + PH) bounce(player);
+  if (ball.vx > 0 && ball.x + ball.r > cpu.x && ball.x < cpu.x + PW &&
+      ball.y > cpu.y && ball.y < cpu.y + PH) bounce(cpu);
+
+  if (ball.x < 0) { scoreC++; point(1); }
+  if (ball.x > W) { scoreP++; point(-1); }
+}
+function point(dir) {
+  if (scoreP >= WIN || scoreC >= WIN) state = "over";   // Mod 4: win rule
+  else reset(dir);
+}
+
+function glowRect(x, y, w, h, color) {
+  ctx.shadowColor = color; ctx.shadowBlur = 18; ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h); ctx.shadowBlur = 0;
+}
+function center(text, y, size, color) {
+  ctx.fillStyle = color; ctx.font = "bold " + size + "px Trebuchet MS";
+  ctx.textAlign = "center"; ctx.fillText(text, W / 2, y);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = "#ffffff22"; ctx.setLineDash([10, 12]);
+  ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.font = "bold 44px Trebuchet MS"; ctx.textAlign = "center";
+  ctx.fillStyle = GREEN; ctx.fillText(scoreP, W / 2 - 60, 60);
+  ctx.fillStyle = GREEN; ctx.fillText(scoreC, W / 2 + 60, 60);
+
+  glowRect(player.x, player.y, PW, PH, GREEN);
+  glowRect(cpu.x, cpu.y, PW, PH, GREEN);
+
+  trail.forEach((t, i) => {
+    ctx.globalAlpha = i / trail.length * 0.5;
+    ctx.fillStyle = BLUE;
+    ctx.beginPath(); ctx.arc(t.x, t.y, ball.r * (i / trail.length), 0, 7); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  ctx.shadowColor = BLUE; ctx.shadowBlur = 20; ctx.fillStyle = BLUE;
+  ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, 7); ctx.fill();
+  ctx.shadowBlur = 0;
+
+  if (state === "ready") center("Click or press Space to start", H / 2 + 120, 22, "#e8f4ff");
+  if (state === "over") {
+    center(scoreP >= WIN ? "You Win!" : "Computer Wins", H / 2, 56, scoreP >= WIN ? GREEN : "#ff4d6d");
+    center("Click or press Space to play again", H / 2 + 44, 20, "#e8f4ff");
+  }
+}
+
+(function loop() { update(); draw(); requestAnimationFrame(loop); })();
+</script>
+</body>
+</html>
